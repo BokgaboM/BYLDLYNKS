@@ -19,6 +19,16 @@ The live site has separate pages for Home, Find Professionals, Hardware Stores, 
 
 **Original Fixora prototype:** [tmosetlha.github.io/FIXORA_PROTOTYPE_MOCKBOARDS](https://tmosetlha.github.io/FIXORA_PROTOTYPE_MOCKBOARDS/) (the earlier single-page version, kept for reference)
 
+## Screenshots
+
+| Find Professionals | Post a Job |
+|---|---|
+| ![Find Professionals page with search, trade filters and top professionals](screenshots/find-professionals.png) | ![Post a Job page with the job form and a newly posted job](screenshots/post-job.png) |
+| **Choose your role when signing up** | **About: who it's for** |
+| ![Sign-up pop-up where users choose Client, Professional or Hardware Store](screenshots/sign-up-roles.png) | ![About page table of the four user types](screenshots/about.png) |
+| **Professional dashboard** | **Live messaging** |
+| ![Professional dashboard overview with jobs, payments and activity](screenshots/dashboard-professional.png) | ![Dashboard messages between a professional and a client](screenshots/dashboard-messages.png) |
+
 ## Who it's for
 
 | User | What they can do |
@@ -71,6 +81,7 @@ The live site has separate pages for Home, Find Professionals, Hardware Stores, 
 
 ```
 index.html                          # Forwards visitors to the website folder
+screenshots/                        # Screenshots used in this README
 BYLDLYNKS-update/
 ├── README-main-repo.md             # README for the original FIXORA repo
 └── website/
