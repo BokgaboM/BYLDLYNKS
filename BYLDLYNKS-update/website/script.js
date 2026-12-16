@@ -203,6 +203,19 @@
     const role = card.dataset.role, status = $('[data-role-status]', access);
     const cards = $$('.role-card', access);
     if (mode === 'admin') { startSession(supaUser.user, supaUser.profile, role); location.href = card.dataset.dashboard; return; }
+    if (mode === 'oauth') {                                      // signed in with Google/Apple: save the role once, then open the dashboard
+      cards.forEach(c => { c.disabled = true; c.style.opacity = '.6'; });
+      status.style.color = ''; status.textContent = 'Setting up your account…';
+      const { error } = await db.rpc('set_my_role', { new_role: role });
+      if (error) {
+        cards.forEach(c => { c.disabled = false; c.style.opacity = ''; });
+        status.style.color = ERROR_RED; status.textContent = friendly(error); return;
+      }
+      const profile = await getProfile(supaUser.user);
+      startSession(supaUser.user, profile, profile.role || role);
+      location.href = DASH[profile.role] || card.dataset.dashboard;
+      return;
+    }
     cards.forEach(c => { c.disabled = true; c.style.opacity = '.6'; });
     status.style.color = ''; status.textContent = 'Creating your account…';
     const { data, error } = await db.auth.signUp({
@@ -541,15 +554,52 @@
     contactForm.reset();
   });
 
+  /* ---------- 5c. GOOGLE / APPLE SIGN-IN ---------- */
+  // Each button only shows once that provider is switched on in Supabase (Authentication → Sign In / Providers).
+  const OAUTH_FLAG = 'byldlynks.oauth';
+  async function needsRole(user) {                               // Google/Apple accounts pick their role once (004_social_login.sql)
+    try {
+      const { data, error } = await db.rpc('my_profile');
+      const row = Array.isArray(data) ? data[0] : data;
+      return !error && row?.role_chosen === false;
+    } catch { return false; }
+  }
+  function askRole(user) {
+    supaUser = { user, profile: null }; mode = 'oauth';
+    openAccess();
+    const first = (user.user_metadata?.full_name || user.user_metadata?.name || '').split(' ')[0];
+    $('[data-role-sub]', access).textContent = `Welcome${first ? ', ' + first : ''}! One last step: how will you use BYLDLYNKS?`;
+  }
+  if (db) {
+    const cfg = window.BYLDLYNKS_SUPABASE;
+    fetch(cfg.url + '/auth/v1/settings', { headers: { apikey: cfg.publishableKey } })
+      .then(r => (r.ok ? r.json() : null))
+      .then(settings => {
+        const on = settings?.external || {};
+        $$('[data-oauth]').forEach(b => { b.hidden = !on[b.dataset.oauth]; });
+        $$('[data-social]').forEach(box => { box.hidden = !$$('[data-oauth]', box).some(b => !b.hidden); });
+      })
+      .catch(() => {});
+    $$('[data-oauth]').forEach(btn => btn.addEventListener('click', async () => {
+      const form = btn.closest('form'), name = btn.dataset.oauth === 'apple' ? 'Apple' : 'Google';
+      btn.disabled = true; say(form, `Opening ${name}…`, true);
+      sessionStorage.setItem(OAUTH_FLAG, '1');
+      const { error } = await db.auth.signInWithOAuth({ provider: btn.dataset.oauth, options: { redirectTo: location.href.split('#')[0] } });
+      if (error) { sessionStorage.removeItem(OAUTH_FLAG); btn.disabled = false; say(form, friendly(error)); }
+    }));
+  }
+
   // Already signed in (or just clicked the email confirmation link)? Turn "Log in" into "My dashboard".
   if (db) {
     db.auth.getSession().then(async ({ data: { session } }) => {
+      const backFromOAuth = sessionStorage.getItem(OAUTH_FLAG); sessionStorage.removeItem(OAUTH_FLAG);
       if (!session) return;
+      if (window.BYLDLYNKS_RECOVERY) return;                   // reset link: the password pop-up takes over
+      if (await needsRole(session.user)) { askRole(session.user); return; }   // new Google/Apple account: choose a role first
       const profile = await getProfile(session.user);
       const role = profile?.role;
       const target = DASH[role];
-      if (window.BYLDLYNKS_RECOVERY) return;                   // reset link: the password pop-up takes over
-      if (window.BYLDLYNKS_FROM_EMAIL && target) {              // just clicked the confirmation link: go straight to their dashboard
+      if ((window.BYLDLYNKS_FROM_EMAIL || backFromOAuth) && target) {   // just confirmed the email / signed in with Google or Apple: go straight to their dashboard
         startSession(session.user, profile, role);
         location.replace(target);
         return;
