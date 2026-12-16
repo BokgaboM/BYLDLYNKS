@@ -489,3 +489,15 @@ html{font-size:15px}
   .steps--6,.why-grid--4{grid-template-columns:1fr}
   .team-grid{grid-template-columns:1fr}
 }
+
+/* ============ 11f GOOGLE / APPLE SIGN-IN ============ */
+.social-auth{display:grid;gap:.6rem;margin-bottom:.4rem}
+.social-auth[hidden],.btn-social[hidden]{display:none}
+.btn-social{display:flex;align-items:center;justify-content:center;gap:.65rem;width:100%;min-height:46px;padding:.6rem 1rem;border:1px solid #dadce0;border-radius:var(--r-sm,10px);background:#fff;color:#1f1f1f;font:600 .95rem/1 var(--body,inherit);cursor:pointer;transition:background .15s,box-shadow .15s}
+.btn-social:hover{background:#f6f7f8;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.btn-social:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.btn-social--apple{border-color:#000;background:#000;color:#fff}
+.btn-social--apple:hover{background:#1c1c1c}
+.btn-social:disabled{opacity:.6;cursor:wait}
+.social-or{display:flex;align-items:center;gap:.75rem;margin:.35rem 0 .1rem;font-size:.82rem;color:var(--muted)}
+.social-or::before,.social-or::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.14)}
